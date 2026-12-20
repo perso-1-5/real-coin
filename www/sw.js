@@ -1,5 +1,5 @@
-const CACHE = 'rht-v1';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
+const CACHE = 'rht-v2';
+const FILES = ['./', './index.html', './style.css', './modes.js', './core.js', './demo.js', './upload.js', './app.js', './manifest.webmanifest', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

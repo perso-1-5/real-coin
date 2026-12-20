@@ -8,98 +8,24 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
 <title>Real Heads &amp; Tails</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
-#app{position:fixed;inset:0;overflow:hidden;--cs:min(72vw,44vh,340px)}
-#bg{position:absolute;inset:0}
-#lights{position:absolute;inset:-30%;opacity:0;transition:opacity .3s;pointer-events:none;mix-blend-mode:screen;z-index:2;filter:blur(30px);
- background:conic-gradient(from 0deg,#ff2d55,transparent 12%,#ffd60a 25%,transparent 37%,#30d158 50%,transparent 62%,#0a84ff 75%,transparent 87%,#ff2d55);
- animation:spin 3s linear infinite,hue 1.2s linear infinite}
-#lights.on{opacity:.55}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes hue{to{filter:blur(30px) hue-rotate(360deg)}}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
-#flash.go{animation:flash .5s ease-out}
-@keyframes flash{0%{opacity:.6}100%{opacity:0}}
-header{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;z-index:5;pointer-events:none}
-header button{pointer-events:auto;width:46px;height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;padding:0}
-header svg{width:24px;height:24px}
-#hintDot{position:absolute;top:calc(env(safe-area-inset-top) + 4px);left:4px;width:14px;height:14px;border-radius:50%;z-index:9;border:0;padding:0;opacity:0;pointer-events:none;transition:opacity .2s}
-#hintDot::after{content:'';position:absolute;inset:-14px}
-#hintDot.show{opacity:1;pointer-events:auto}
-#hintDot[data-v=H]{background:#2f7bff;box-shadow:0 0 12px #2f7bff}
-#hintDot[data-v=T]{background:#30d158;box-shadow:0 0 12px #30d158}
-#hintDot[data-v=N]{background:rgba(255,255,255,.25)}
-#stage{position:absolute;inset:0;display:grid;place-items:center;z-index:4}
-#coinWrap{width:var(--cs);height:var(--cs);perspective:1100px;position:relative;animation:bob 3.2s ease-in-out infinite}
-#coinWrap.busy{animation:none}
-@keyframes bob{50%{transform:translateY(-7px)}}
-#coin{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
-.face,.edge{position:absolute;inset:0;border-radius:50%}
-.face{backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:inset 0 0 0 2px rgba(255,255,255,.15)}
-.face img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-user-drag:none}
-#shadow{position:absolute;left:8%;right:8%;bottom:-16%;height:11%;background:radial-gradient(ellipse,rgba(0,0,0,.55),transparent 70%);filter:blur(4px)}
-#result{position:absolute;top:17%;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(40px,14vw,84px);letter-spacing:.06em;text-shadow:0 4px 30px rgba(0,0,0,.55);opacity:0;transform:scale(.5);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1);z-index:6;pointer-events:none}
-#result.show{opacity:1;transform:scale(1)}
-#tip{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 38px);left:0;right:0;text-align:center;opacity:.7;font-size:15px;z-index:5;transition:opacity .6s;pointer-events:none}
-#modeTag{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:50%;transform:translateX(-50%);font:700 20px ui-monospace,Menlo,monospace;opacity:0;transition:opacity .2s;z-index:7;padding:2px 12px;background:rgba(0,0,0,.4);border-radius:10px;pointer-events:none}
-#confetti{position:absolute;inset:0;width:100%;height:100%;z-index:8;pointer-events:none}
-.modal{position:absolute;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
-.modal.open{opacity:1;pointer-events:auto}
-.modal.center{align-items:center}
-.sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:#14141f;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 22px);transform:translateY(30px);transition:transform .25s;touch-action:pan-y}
-.center .sheet{border-radius:22px;width:min(360px,94%);padding-bottom:18px}
-.modal.open .sheet{transform:none}
-h2{margin:0;font-size:22px}
-h3{margin:18px 0 8px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;opacity:.6}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}
-.row small{display:block;opacity:.6;font-size:12px;margin-top:2px;max-width:240px}
-.x{background:none;border:0;color:#fff;font-size:22px;padding:6px 10px}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.theme{height:50px;border-radius:12px;border:2px solid transparent;color:#fff;font-weight:600;font-size:13px;text-shadow:0 1px 4px #000}
-.theme.sel,.tile.sel .thumb{outline:3px solid #fff}
-.btn{background:#2f7bff;color:#fff;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:600}
-.btn.ghost{background:#2a2a3d}
-.btn.sm{padding:8px 12px;font-size:14px}
-.btn[disabled]{opacity:.4}
-.btns{display:flex;gap:8px;margin-top:8px}
-select,input[type=text]{background:#2a2a3d;color:#fff;border:0;border-radius:10px;padding:10px;font-size:15px;max-width:60%}
-input[type=text]{width:100%;max-width:none}
-input[type=checkbox]{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:15px;background:#3a3a4d;position:relative;flex:none;transition:.2s;margin:0}
-input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
-input[type=checkbox]:checked{background:#30d158}
-input[type=checkbox]:checked::after{left:23px}
-details{margin-top:14px;background:#1d1d2c;border-radius:12px;padding:10px 14px}
-summary{font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
-td{padding:6px 4px;border-top:1px solid #2c2c40;vertical-align:top}
-td:first-child{font-weight:700;white-space:nowrap;padding-right:8px}
-.tile{position:relative;text-align:center;font-size:12px}
-.thumb{width:84px;height:84px;border-radius:50%;margin:0 auto 6px;background:#2a2a3d center/cover;overflow:hidden;display:grid;place-items:center;font-size:30px}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.tile .del{position:absolute;top:-4px;right:6px;width:24px;height:24px;border-radius:50%;border:0;background:#ff453a;color:#fff;font-size:14px;line-height:1;padding:0}
-.slot{display:flex;gap:14px;align-items:center;margin:14px 0}
-.slot .thumb{margin:0;flex:none}
-#cropCv{width:300px;height:300px;display:block;margin:12px auto;border-radius:12px;touch-action:none;background:#000}
-#zoom{width:100%}
-</style>
 </head>
 <body>
 <div id="app">
   <div id="bg"></div>
+  <div id="halves"><div id="hL"></div><div id="hR"></div></div>
+  <div id="rays"></div>
   <div id="lights"></div>
+  <div id="rings"><i></i><i></i><i></i></div>
   <div id="flash"></div>
-  <button id="hintDot" data-v="N" aria-label="Next result hint"></button>
   <header>
     <button id="btnUpload" aria-label="Upload coin image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg></button>
     <button id="btnSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
   </header>
-  <main id="stage"><div id="coinWrap"><div id="coin"></div><div id="shadow"></div></div></main>
+  <main id="stage"><div id="coinWrap"><div id="coinGlow"></div><div id="coin"></div><div id="shadow"></div></div></main>
   <div id="result"></div>
   <div id="tip">Swipe the coin to toss &middot; hold the coin to change it</div>
-  <div id="modeTag"></div>
   <canvas id="confetti"></canvas>
 
   <!-- Settings -->
@@ -107,36 +33,30 @@ td:first-child{font-weight:700;white-space:nowrap;padding-right:8px}
     <div class="row"><h2>Settings</h2><button class="x" data-close>&#10005;</button></div>
     <h3>Themes</h3>
     <div id="themeGrid" class="grid"></div>
-    <h3>Game</h3>
-    <label class="row"><span><b>Fair game</b><small>ON = rigged (secret modes active) &middot; OFF = real random</small></span><input type="checkbox" id="fairToggle"></label>
-    <label class="row"><span><b>Sound</b></span><input type="checkbox" id="soundToggle"></label>
-    <div id="rigOnly">
-      <label class="row"><span><b>Active mode</b><small id="queueInfo"></small></span>
-        <select id="modeSel">
-          <option value="a">a &middot; swipe end direction</option>
-          <option value="b">b &middot; horizontal / vertical</option>
-          <option value="c">c &middot; preset (tap sequence)</option>
-          <option value="d1">d.1 &middot; swipe left / right</option>
-          <option value="d2">d.2 &middot; tap before swiping</option>
-          <option value="e">e &middot; tilt (accelerometer)</option>
-          <option value="g">g &middot; tap count</option>
-        </select></label>
-      <label class="row"><span><b>Hint light (f)</b><small>Top-left light during celebration. Blue = Heads next, green = Tails next. Tap it to change.</small></span><input type="checkbox" id="hintToggle"></label>
-      <button class="btn ghost" id="btnTilt">Enable tilt sensor</button>
-      <details><summary>Secret gesture guide</summary>
-        <table>
-          <tr><td>a</td><td>2 fingers tap &times;1. Swipe: if it ends curving left = Heads, right = Tails</td></tr>
-          <tr><td>b</td><td>2 fingers tap &times;2. Horizontal swipe = Heads, vertical swipe = Tails</td></tr>
-          <tr><td>c</td><td>3 fingers tap &times;1 (clears queue). Then tap left half = H, right half = T. Each toss uses the next one</td></tr>
-          <tr><td>d.1</td><td>3 fingers tap, then 1 finger tap. Swipe left = Heads, right = Tails</td></tr>
-          <tr><td>d.2</td><td>3 fingers tap &times;2. Tap left half = Heads / right half = Tails before swiping</td></tr>
-          <tr><td>e</td><td>4 fingers tap &times;1. After swiping, hold phone tilted ~1s: left down = Heads, right down = Tails (portrait)</td></tr>
-          <tr><td>f</td><td>4 fingers tap &times;2. Hint light on / off</td></tr>
-          <tr><td>g</td><td>4 fingers tap, then 1 finger tap. 0 or even taps = Heads, odd = Tails</td></tr>
-        </table>
-        <p style="font-size:12px;opacity:.6">The mode letter shows at the bottom for 1 second when you switch.</p>
-      </details>
-    </div>
+    <h3>Sound</h3>
+    <label class="row"><span><b>Sound effects</b></span><input type="checkbox" id="soundToggle"></label>
+  </div></div>
+
+  <!-- Secret panel -->
+  <div class="modal" id="mSecret"><div class="sheet tall">
+    <div class="row"><h2>Tap cheat</h2><span class="grow"></span><input type="checkbox" id="cheatToggle"><button class="x" data-close>&#10005;</button></div>
+    <div id="modeList"></div>
+    <label class="row dimable"><span><b>Vibrate on secret input</b><small>Taps and hints give a tiny buzz</small></span><input type="checkbox" id="vibToggle"></label>
+  </div></div>
+
+  <!-- Info -->
+  <div class="modal center" id="mInfo"><div class="sheet">
+    <div class="row"><h2 id="infoTitle"></h2><button class="x" data-close>&#10005;</button></div>
+    <div id="infoBody" class="info"></div>
+    <div class="btns"><button class="btn" id="infoPlay" style="flex:1">&#9654; Watch demo</button></div>
+  </div></div>
+
+  <!-- Demo -->
+  <div class="modal center" id="mDemo"><div class="sheet">
+    <div class="row"><h2 id="demoTitle"></h2><button class="x" data-close>&#10005;</button></div>
+    <canvas id="demoCv" width="600" height="1000"></canvas>
+    <div id="demoCap">&nbsp;</div>
+    <div id="demoRes">&nbsp;</div>
   </div></div>
 
   <!-- Coin picker -->
@@ -165,389 +85,10 @@ td:first-child{font-weight:700;white-space:nowrap;padding-right:8px}
   <input type="file" accept="image/*" id="fileGal" hidden>
   <input type="file" accept="image/*" capture="environment" id="fileCam" hidden>
 </div>
-
-<script>
-'use strict';
-/* ---------- helpers ---------- */
-const $=id=>document.getElementById(id);
-const rand=()=>{const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1?'H':'T'};
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({theme:'auto',fair:false,sound:true,mode:'a',hint:true,coin:'gold'},store.get('rht',{}));
-const save=()=>store.set('rht',S);
-
-/* ---------- runtime state ---------- */
-let queue=[],lastTap=null,tapCount=0,forced=null,busy=false,rot=0;
-
-/* ---------- storage for uploaded coins ---------- */
-const idb=(()=>{let p;
-  const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('rht',1);r.onupgradeneeded=()=>r.result.createObjectStore('coins',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
-  const tx=async(m,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('coins',m);const r=fn(t.objectStore('coins'));t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)})};
-  return{all:()=>tx('readonly',s=>s.getAll()),put:c=>tx('readwrite',s=>s.put(c)),del:id=>tx('readwrite',s=>s.delete(id))};
-})();
-
-/* ---------- coin artwork (drawn in code) ---------- */
-function emblem(g,type,x,y,r,fill){
-  g.save();g.fillStyle=fill;g.strokeStyle=fill;
-  const poly=pts=>{g.beginPath();pts.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+a*r,y+b*r));g.closePath();g.fill()};
-  switch(type){
-    case'star':{const p=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,k=i%2?.42:1;p.push([Math.cos(a)*k,Math.sin(a)*k])}poly(p);break}
-    case'crown':poly([[-1,.6],[-1,-.5],[-.5,0],[0,-.8],[.5,0],[1,-.5],[1,.6]]);g.fillRect(x-r,y+.7*r,2*r,.22*r);break;
-    case'diamond':poly([[0,-1],[.8,-.25],[0,1],[-.8,-.25]]);break;
-    case'bolt':poly([[.2,-1],[-.65,.15],[-.05,.15],[-.25,1],[.65,-.2],[.05,-.2]]);break;
-    case'moon':g.beginPath();g.rect(0,0,512,512);g.arc(x+.45*r,y-.12*r,.85*r,0,Math.PI*2,true);g.clip('evenodd');g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();break;
-    case'wheel':g.lineWidth=r*.14;g.beginPath();g.arc(x,y,r*.92,0,Math.PI*2);g.stroke();g.beginPath();g.arc(x,y,r*.2,0,Math.PI*2);g.fill();g.lineWidth=r*.05;
-      for(let i=0;i<24;i++){const a=i/24*Math.PI*2;g.beginPath();g.moveTo(x+Math.cos(a)*r*.2,y+Math.sin(a)*r*.2);g.lineTo(x+Math.cos(a)*r*.85,y+Math.sin(a)*r*.85);g.stroke()}break;
-    default:g.font='800 '+(r*2)+'px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(type,x,y+r*.05);
-  }
-  g.restore();
-}
-function faceCanvas(p,type,text){
-  const S2=512,m=256,c=document.createElement('canvas');c.width=c.height=S2;const g=c.getContext('2d');
-  const gr=g.createRadialGradient(m*.7,m*.6,20,m,m,m);gr.addColorStop(0,p.hi);gr.addColorStop(.55,p.mid);gr.addColorStop(1,p.lo);
-  g.fillStyle=gr;g.beginPath();g.arc(m,m,m,0,Math.PI*2);g.fill();
-  g.lineWidth=14;g.strokeStyle=p.lo;g.beginPath();g.arc(m,m,m-8,0,Math.PI*2);g.stroke();
-  g.lineWidth=4;g.strokeStyle=p.ring||p.hi;g.beginPath();g.arc(m,m,m-20,0,Math.PI*2);g.stroke();
-  g.fillStyle=p.ring||p.hi;for(let i=0;i<72;i++){const a=i/72*Math.PI*2;g.beginPath();g.arc(m+Math.cos(a)*(m-34),m+Math.sin(a)*(m-34),4,0,Math.PI*2);g.fill()}
-  g.fillStyle='rgba(255,255,255,.07)';g.beginPath();g.arc(m,m,m-52,0,Math.PI*2);g.fill();
-  g.lineWidth=3;g.strokeStyle=p.lo;g.globalAlpha=.6;g.beginPath();g.arc(m,m,m-52,0,Math.PI*2);g.stroke();g.globalAlpha=1;
-  const cy=m-24,r=104;
-  if(p.glow){g.shadowColor=p.glow;g.shadowBlur=24}
-  emblem(g,type,m+3,cy+3,r,'rgba(0,0,0,.28)');
-  emblem(g,type,m-2,cy-2,r,p.hi);
-  emblem(g,type,m,cy,r,p.em);
-  g.font='800 56px system-ui,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle=p.hi;g.fillText(text,m-1.5,S2*.8-1.5);g.fillStyle=p.em;g.fillText(text,m,S2*.8);
-  return c;
-}
-const PRE=[
- {id:'gold',name:'Gold Crown',pal:{hi:'#fff3b0',mid:'#e8b52b',lo:'#9a6a08',em:'#8a5a00'},f:['crown','HEADS'],b:['star','TAILS'],bg:['#1a1203','#6b4a08','#d9a521']},
- {id:'silver',name:'Silver Moon',pal:{hi:'#ffffff',mid:'#c5ccd6',lo:'#7b8594',em:'#58626f'},f:['moon','HEADS'],b:['diamond','TAILS'],bg:['#0a1424','#2f4a6e','#8fb0d6']},
- {id:'copper',name:'Copper Rupee',pal:{hi:'#ffd8b8',mid:'#c9763e',lo:'#7a3c16',em:'#6a300e'},f:['\u20B9','HEADS'],b:['wheel','TAILS'],bg:['#240c06','#7d3517','#d9733c']},
- {id:'neon',name:'Neon',pal:{hi:'#3a3f78',mid:'#171a3a',lo:'#0a0b1d',em:'#19f0ff',ring:'#19f0ff',glow:'#19f0ff'},f:['H','HEADS'],b:['T','TAILS'],bg:['#05020f','#2a0a6e','#7209b7']},
- {id:'emerald',name:'Emerald',pal:{hi:'#c8ffe2',mid:'#2fbf71',lo:'#0b6b3a',em:'#064d29'},f:['diamond','HEADS'],b:['bolt','TAILS'],bg:['#021a10','#0d6b3e','#3fd68c']}
-];
-const THEMES={sunset:['#2b0a3d','#c2185b','#ff9e00'],ocean:['#001d3d','#0077b6','#48cae4'],forest:['#08210f','#2d6a4f','#95d5b2'],neon:['#0d0221','#7209b7','#00f5d4'],midnight:['#04040c','#16213e','#0f3460']};
-
-let COINS=PRE.map(p=>({id:p.id,name:p.name,front:faceCanvas(p.pal,p.f[0],p.f[1]).toDataURL(),back:faceCanvas(p.pal,p.b[0],p.b[1]).toDataURL(),edge:p.pal.lo,bg:p.bg}));
-const curCoin=()=>COINS.find(c=>c.id===S.coin)||COINS[0];
-
-/* ---------- coin rendering ---------- */
-const coinEl=$('coin');
-function setT(y,s,a,z){coinEl.style.transform='translateY('+y+'px) scale('+s+') rotateX('+a+'deg) rotateZ('+z+'deg)'}
-function buildCoin(c){
-  coinEl.innerHTML='';
-  for(let z=-4;z<=4;z++){const d=document.createElement('div');d.className='edge';d.style.background=c.edge;d.style.transform='translateZ('+z+'px)';if(z%2)d.style.filter='brightness(.82)';coinEl.appendChild(d)}
-  const mk=(src,tf)=>{const f=document.createElement('div');f.className='face';f.style.transform=tf;const i=document.createElement('img');i.src=src;i.draggable=false;f.appendChild(i);coinEl.appendChild(f)};
-  mk(c.front,'translateZ(5px)');mk(c.back,'rotateX(180deg) translateZ(5px)');
-  rot=0;setT(0,1,0,0);
-}
-function applyBg(){
-  const cols=S.theme==='auto'?curCoin().bg:(THEMES[S.theme]||curCoin().bg);
-  $('bg').style.background='radial-gradient(circle at 50% 42%,rgba(255,255,255,.16),transparent 55%),linear-gradient(165deg,'+cols.join(',')+')';
-}
-function setCoin(id){S.coin=id;save();buildCoin(curCoin());applyBg()}
-
-/* ---------- sound ---------- */
-let AC;
-function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume();return AC}
-function tone(f,t0,d,type,v){const a=ac();if(!a||!S.sound)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+t0;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v||.2,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.05)}
-function noise(t0,d,f0,f1,v){const a=ac();if(!a||!S.sound)return;const n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),ch=b.getChannelData(0);for(let i=0;i<n;i++)ch[i]=Math.random()*2-1;
-  const s=a.createBufferSource();s.buffer=b;const fl=a.createBiquadFilter();fl.type='bandpass';const t=a.currentTime+t0;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);
-  const g=a.createGain();g.gain.setValueAtTime(v||.15,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(g);g.connect(a.destination);s.start(t)}
-const sfx={
-  whoosh(){noise(0,.55,300,2600,.18)},
-  land(){tone(1800,0,.25,'triangle',.18);tone(2700,.03,.35,'sine',.1);noise(0,.06,3000,3200,.12)},
-  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.05+i*.09,.35,'triangle',.18));tone(1568,.45,.7,'sine',.12);for(let i=0;i<16;i++)noise(.2+Math.random()*2,.09,1500+Math.random()*3000,2500+Math.random()*2000,.05)}
-};
-
-/* ---------- confetti ---------- */
-const cv=$('confetti'),cx=cv.getContext('2d');
-function sizeCv(){const d=window.devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)}
-addEventListener('resize',sizeCv);sizeCv();
-function confetti(ms){
-  const cols=['#ff2d55','#ffd60a','#30d158','#0a84ff','#bf5af2','#ff9f0a','#ffffff'];
-  const ps=Array.from({length:170},()=>({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*.5,vx:(Math.random()-.5)*2,vy:2+Math.random()*4,w:6+Math.random()*8,h:10+Math.random()*10,r:Math.random()*6,vr:(Math.random()-.5)*.3,c:cols[Math.random()*cols.length|0]}));
-  let t0=0;
-  requestAnimationFrame(function f(now){
-    if(!t0)t0=now;const t=now-t0;cx.clearRect(0,0,innerWidth,innerHeight);
-    if(t>=ms)return;
-    ps.forEach(p=>{p.x+=p.vx+Math.sin(p.y/30);p.y+=p.vy;p.r+=p.vr;cx.save();cx.translate(p.x,p.y);cx.rotate(p.r);cx.fillStyle=p.c;cx.globalAlpha=Math.min(1,(ms-t)/600);cx.fillRect(-p.w/2,-p.h/2,p.w,p.h);cx.restore()});
-    requestAnimationFrame(f);
-  });
-}
-
-/* ---------- tilt sensor (mode e) ---------- */
-let hist=[];
-function onOri(e){if(e.gamma==null)return;hist.push({t:performance.now(),g:e.gamma});if(hist.length>80)hist.shift()}
-addEventListener('deviceorientation',onOri);
-async function enableTilt(){
-  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission){await DeviceOrientationEvent.requestPermission()}}catch(e){}
-}
-const portrait=()=>matchMedia('(orientation:portrait)').matches;
-function tiltResult(){
-  const now=performance.now(),s=hist.filter(h=>now-h.t<600);
-  if(!portrait()||!s.length)return rand();
-  const avg=s.reduce((a,h)=>a+h.g,0)/s.length;
-  if(avg<-10)return'H';   // left side down, right side up
-  if(avg>10)return'T';    // left side up, right side down
-  return rand();
-}
-
-/* ---------- deciding the result ---------- */
-function decide(info){
-  if(!S.fair)return rand();
-  if(forced){const r=forced;forced=null;return r}
-  switch(S.mode){
-    case'a':{const s=Math.abs(info.hx)>3?info.hx:info.dx;return s<0?'H':'T'}
-    case'b':return Math.abs(info.dx)>Math.abs(info.dy)?'H':'T';
-    case'c':return queue.length?queue.shift():rand();
-    case'd1':return info.dx<0?'H':'T';
-    case'd2':{const r=lastTap||rand();lastTap=null;return r}
-    case'e':return portrait()?null:rand();
-    case'g':{const r=tapCount%2?'T':'H';tapCount=0;return r}
-  }
-  return rand();
-}
-function previewNext(){
-  if(forced)return forced;
-  if(S.mode==='c'&&queue.length)return queue[0];
-  if(S.mode==='d2'&&lastTap)return lastTap;
-  if(S.mode==='g')return tapCount%2?'T':'H';
-  return null;
-}
-function updateHint(){$('hintDot').dataset.v=previewNext()||'N'}
-
-/* ---------- toss animation ---------- */
-function animate(res){
-  return new Promise(resolve=>{
-    const D=2300,SPIN=1.25,decideAt=res===null?1000:0,start=rot%360,t0=performance.now();
-    const H=Math.min(innerHeight*.42,330),sh=$('shadow');
-    let target=null,rot1=0,tDec=0;
-    function pick(t){
-      if(res===null)res=tiltResult();
-      tDec=t;rot1=start+SPIN*t;
-      const want=res==='H'?0:180,extra=t===0?2160+Math.floor(Math.random()*3)*360:720;
-      target=Math.ceil((rot1+extra-want)/360)*360+want;
-    }
-    function frame(now){
-      const t=Math.min(now-t0,D);
-      if(target===null&&t>=decideAt)pick(decideAt);
-      let a;
-      if(target===null)a=start+SPIN*t;
-      else{const p=Math.min(1,(t-tDec)/(D-tDec));a=rot1+(target-rot1)*(1-Math.pow(1-p,3))}
-      const u=t/D,arc=4*u*(1-u);
-      setT(-H*arc,1+.55*arc,a,Math.sin(u*Math.PI*3)*6*arc);
-      sh.style.transform='scale('+(1-.45*arc)+')';sh.style.opacity=1-.6*arc;
-      if(t>=D){rot=((target%360)+360)%360;setT(0,1,rot,0);sh.style.transform='';sh.style.opacity=1;resolve(res)}
-      else requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  });
-}
-async function doToss(info){
-  busy=true;$('coinWrap').classList.add('busy');$('tip').style.opacity=0;
-  sfx.whoosh();
-  const res=await animate(decide(info));
-  // celebration: lights, sound, paper falling
-  $('lights').classList.add('on');
-  const fl=$('flash');fl.classList.remove('go');void fl.offsetWidth;fl.classList.add('go');
-  const r=$('result');r.textContent=res==='H'?'HEADS':'TAILS';r.classList.add('show');
-  sfx.land();setTimeout(sfx.win,120);confetti(3000);buzz(60);
-  const hd=$('hintDot');updateHint();hd.classList.toggle('show',S.fair&&S.hint);
-  await sleep(3000);
-  $('lights').classList.remove('on');r.classList.remove('show');hd.classList.remove('show');
-  $('coinWrap').classList.remove('busy');busy=false;
-}
-
-/* ---------- gestures ---------- */
-const ptrs=new Map();let G=null,seq=[],seqT=null;
-const modalOpen=()=>document.querySelector('.modal.open');
-function hitCoin(e){const r=$('coinWrap').getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<=r.width*.62}
-$('app').addEventListener('pointerdown',e=>{
-  if(modalOpen()||e.target.closest('button,.modal'))return;
-  ac();
-  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY});
-  if(!G){
-    G={t0:performance.now(),maxN:1,pts:[[e.clientX,e.clientY]],sx:e.clientX,sy:e.clientY,onCoin:hitCoin(e),moved:false,multiMoved:false,long:false};
-    G.lp=setTimeout(()=>{if(G&&!G.moved&&G.maxN===1&&G.onCoin&&ptrs.size===1){G.long=true;renderCoins();openModal('mCoins')}},600);
-  }else G.maxN=Math.max(G.maxN,ptrs.size);
-});
-addEventListener('pointermove',e=>{
-  const p=ptrs.get(e.pointerId);if(!p||!G)return;
-  p.x=e.clientX;p.y=e.clientY;
-  if(ptrs.size===1&&G.maxN===1){
-    G.pts.push([e.clientX,e.clientY]);
-    if(Math.hypot(e.clientX-G.sx,e.clientY-G.sy)>14){G.moved=true;clearTimeout(G.lp)}
-  }else if(Math.hypot(p.x-p.sx,p.y-p.sy)>30)G.multiMoved=true;
-});
-function endPtr(e,cancel){
-  if(!ptrs.delete(e.pointerId)||!G)return;
-  if(ptrs.size>0&&!cancel)return;
-  clearTimeout(G.lp);const g=G;G=null;ptrs.clear();
-  if(!cancel)finish(g);
-}
-addEventListener('pointerup',e=>endPtr(e,false));
-addEventListener('pointercancel',e=>endPtr(e,true));
-function finish(g){
-  if(g.long)return;
-  const dur=performance.now()-g.t0;
-  if(g.maxN===1){
-    const f=g.pts[0],l=g.pts[g.pts.length-1],dx=l[0]-f[0],dy=l[1]-f[1];
-    if(Math.hypot(dx,dy)<30||!g.moved){if(dur<350)onTap(l[0]);return}
-    if(dur>1500||busy)return;
-    if(!S.fair&&!g.onCoin)return;
-    // direction of the very end of the swipe (last ~60px of path)
-    let acc=0,i=g.pts.length-1;
-    while(i>0&&acc<60){acc+=Math.hypot(g.pts[i][0]-g.pts[i-1][0],g.pts[i][1]-g.pts[i-1][1]);i--}
-    doToss({dx,dy,hx:l[0]-g.pts[i][0]});
-  }else if(!g.multiMoved&&dur<400&&S.fair){
-    seq.push({n:Math.min(g.maxN,4)});scheduleSeq();
-  }
-}
-function onTap(x){if(!S.fair)return;seq.push({n:1,x});scheduleSeq()}
-function scheduleSeq(){clearTimeout(seqT);seqT=setTimeout(evalSeq,450)}
-function evalSeq(){
-  const s=seq;seq=[];if(!s.length)return;
-  if(s.every(t=>t.n===1)){
-    s.forEach(t=>{
-      const side=t.x<innerWidth/2?'H':'T';
-      if(S.mode==='c'){queue.push(side);buzz(25)}
-      else if(S.mode==='d2'){lastTap=side;buzz(25)}
-      else if(S.mode==='g'){tapCount++;buzz(25)}
-    });
-    updateHint();return;
-  }
-  const map={'2':'a','2,2':'b','3':'c','3,1':'d1','3,3':'d2','4':'e','4,4':'f','4,1':'g'};
-  const m=map[s.map(t=>t.n).join(',')];
-  if(m)selectMode(m);
-}
-let tagT;
-function tag(s){const t=$('modeTag');t.textContent=s;t.style.opacity=1;clearTimeout(tagT);tagT=setTimeout(()=>t.style.opacity=0,1000)}
-function selectMode(m){
-  buzz(40);
-  if(m==='f'){S.hint=!S.hint;save();syncUI();tag(S.hint?'f on':'f off');return}
-  S.mode=m;if(m==='c')queue=[];if(m==='d2')lastTap=null;if(m==='g')tapCount=0;
-  save();syncUI();tag(m.replace('d1','d.1').replace('d2','d.2'));
-  if(m==='e')enableTilt();
-}
-// hint light: tap to cycle (volume keys work only where the browser allows them)
-$('hintDot').addEventListener('click',()=>{forced=forced===null?'H':forced==='H'?'T':null;updateHint()});
-addEventListener('keydown',e=>{
-  if(!S.fair||!S.hint)return;
-  if(e.key==='AudioVolumeUp'){forced='H';updateHint();e.preventDefault()}
-  else if(e.key==='AudioVolumeDown'){forced='T';updateHint();e.preventDefault()}
-});
-
-/* ---------- modals & settings ---------- */
-const openModal=id=>$(id).classList.add('open');
-const closeModal=id=>$(id).classList.remove('open');
-document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.modal').classList.remove('open'));
-document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='mCrop')m.classList.remove('open')}));
-function syncUI(){
-  $('fairToggle').checked=S.fair;$('soundToggle').checked=S.sound;$('hintToggle').checked=S.hint;$('modeSel').value=S.mode;
-  $('rigOnly').style.display=S.fair?'':'none';
-  $('queueInfo').textContent=S.mode==='c'?'Queue: '+(queue.join(' ')||'empty'):'';
-  document.querySelectorAll('.theme').forEach(b=>b.classList.toggle('sel',b.dataset.t===S.theme));
-}
-(function(){
-  const g=$('themeGrid');
-  [['auto','Auto']].concat(Object.keys(THEMES).map(k=>[k,k[0].toUpperCase()+k.slice(1)])).forEach(([k,n])=>{
-    const b=document.createElement('button');b.className='theme';b.dataset.t=k;b.textContent=n;
-    b.style.background=k==='auto'?'linear-gradient(135deg,#444,#999)':'linear-gradient(135deg,'+THEMES[k].join(',')+')';
-    b.onclick=()=>{S.theme=k;save();applyBg();syncUI()};g.appendChild(b);
-  });
-})();
-$('btnSettings').onclick=()=>{syncUI();openModal('mSettings')};
-$('fairToggle').onchange=e=>{S.fair=e.target.checked;save();syncUI();if(S.fair)enableTilt()};
-$('soundToggle').onchange=e=>{S.sound=e.target.checked;save()};
-$('hintToggle').onchange=e=>{S.hint=e.target.checked;save()};
-$('modeSel').onchange=e=>selectMode(e.target.value);
-$('btnTilt').onclick=()=>enableTilt();
-
-/* ---------- coin picker ---------- */
-function renderCoins(){
-  const l=$('coinList');l.innerHTML='';
-  COINS.forEach(c=>{
-    const t=document.createElement('div');t.className='tile'+(c.id===S.coin?' sel':'');
-    t.innerHTML='<div class="thumb"><img alt=""></div><div></div>';t.querySelector('img').src=c.front;t.lastChild.textContent=c.name;
-    t.onclick=()=>{setCoin(c.id);closeModal('mCoins')};
-    if(c.custom){const d=document.createElement('button');d.className='del';d.textContent='\u00D7';d.onclick=async ev=>{ev.stopPropagation();if(!confirm('Delete "'+c.name+'"?'))return;try{await idb.del(c.id)}catch(e){}COINS=COINS.filter(x=>x.id!==c.id);if(S.coin===c.id)setCoin(COINS[0].id);renderCoins()};t.appendChild(d)}
-    l.appendChild(t);
-  });
-  const add=document.createElement('div');add.className='tile';add.innerHTML='<div class="thumb">+</div><div>Add coin</div>';
-  add.onclick=()=>{closeModal('mCoins');openUpload()};l.appendChild(add);
-}
-
-/* ---------- upload + crop ---------- */
-const up={front:null,back:null};
-function paintSlots(){
-  [['front','thFront','H'],['back','thBack','T']].forEach(([k,id,ph])=>{const el=$(id);el.innerHTML='';if(up[k]){const i=new Image();i.src=up[k];el.appendChild(i)}else el.textContent=ph});
-  $('btnSaveCoin').disabled=!up.front;
-}
-function openUpload(){up.front=up.back=null;$('coinName').value='';paintSlots();openModal('mUpload')}
-$('btnUpload').onclick=openUpload;
-document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{const i=b.dataset.cam==='1'?$('fileCam'):$('fileGal');i.dataset.side=b.dataset.pick;i.value='';i.click()});
-[$('fileGal'),$('fileCam')].forEach(i=>i.onchange=()=>{const f=i.files&&i.files[0];if(f)openCrop(f,i.dataset.side)});
-const crop={img:null,side:null,s:1,min:1,cx:150,cy:150,V:300,C:250};
-const cc=$('cropCv'),cg=cc.getContext('2d');
-function openCrop(file,side){
-  const url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{
-    const d=window.devicePixelRatio||1;cc.width=crop.V*d;cc.height=crop.V*d;cg.setTransform(d,0,0,d,0,0);
-    crop.img=img;crop.side=side;crop.min=crop.C/Math.min(img.naturalWidth,img.naturalHeight);crop.s=crop.min;crop.cx=crop.cy=crop.V/2;
-    $('zoom').value=1;drawCrop();openModal('mCrop');
-  };
-  img.onerror=()=>alert('Could not read that image. Try a JPG or PNG.');
-  img.src=url;
-}
-function clampCrop(){
-  const w=crop.img.naturalWidth*crop.s,h=crop.img.naturalHeight*crop.s,m=crop.V/2,lx=Math.max(0,w/2-crop.C/2),ly=Math.max(0,h/2-crop.C/2);
-  crop.cx=Math.min(m+lx,Math.max(m-lx,crop.cx));crop.cy=Math.min(m+ly,Math.max(m-ly,crop.cy));
-}
-function drawCrop(){
-  clampCrop();const{V,C,img,s}=crop,w=img.naturalWidth*s,h=img.naturalHeight*s;
-  cg.fillStyle='#000';cg.fillRect(0,0,V,V);cg.drawImage(img,crop.cx-w/2,crop.cy-h/2,w,h);
-  cg.save();cg.fillStyle='rgba(0,0,0,.6)';cg.beginPath();cg.rect(0,0,V,V);cg.arc(V/2,V/2,C/2,0,Math.PI*2,true);cg.fill('evenodd');cg.restore();
-  cg.strokeStyle='#fff';cg.lineWidth=2;cg.beginPath();cg.arc(V/2,V/2,C/2,0,Math.PI*2);cg.stroke();
-}
-function zoomBy(k){crop.s=Math.min(crop.min*5,Math.max(crop.min,crop.s*k));$('zoom').value=crop.s/crop.min}
-$('zoom').oninput=e=>{crop.s=crop.min*parseFloat(e.target.value);drawCrop()};
-const cp=new Map();
-cc.addEventListener('pointerdown',e=>{cc.setPointerCapture(e.pointerId);cp.set(e.pointerId,{x:e.clientX,y:e.clientY})});
-cc.addEventListener('pointermove',e=>{
-  const o=cp.get(e.pointerId);if(!o)return;const n={x:e.clientX,y:e.clientY};
-  if(cp.size===1){crop.cx+=n.x-o.x;crop.cy+=n.y-o.y}
-  else if(cp.size===2){const other=[...cp.entries()].find(([id])=>id!==e.pointerId)[1],d0=Math.hypot(o.x-other.x,o.y-other.y),d1=Math.hypot(n.x-other.x,n.y-other.y);if(d0>0)zoomBy(d1/d0)}
-  cp.set(e.pointerId,n);drawCrop();
-});
-['pointerup','pointercancel'].forEach(t=>cc.addEventListener(t,e=>cp.delete(e.pointerId)));
-cc.addEventListener('wheel',e=>{e.preventDefault();zoomBy(e.deltaY<0?1.08:.93);drawCrop()},{passive:false});
-$('cropCancel').onclick=()=>closeModal('mCrop');
-$('cropOk').onclick=()=>{
-  const{img,s,C,V}=crop,o=document.createElement('canvas');o.width=o.height=512;const g=o.getContext('2d');
-  const sx=((V/2-C/2)-(crop.cx-img.naturalWidth*s/2))/s,sy=((V/2-C/2)-(crop.cy-img.naturalHeight*s/2))/s,sw=C/s;
-  g.fillStyle='#000';g.fillRect(0,0,512,512);
-  g.save();g.beginPath();g.arc(256,256,256,0,Math.PI*2);g.clip();g.drawImage(img,sx,sy,sw,sw,0,0,512,512);g.restore();
-  g.lineWidth=18;g.strokeStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(256,256,247,0,Math.PI*2);g.stroke();
-  g.lineWidth=4;g.strokeStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(256,256,232,0,Math.PI*2);g.stroke();
-  up[crop.side]=o.toDataURL('image/jpeg',.9);paintSlots();closeModal('mCrop');
-};
-function avgColor(url){return new Promise(res=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=8;const g=c.getContext('2d');g.drawImage(i,0,0,8,8);const d=g.getImageData(0,0,8,8).data;let r=0,gg=0,b=0,n=0;for(let k=0;k<d.length;k+=4){r+=d[k];gg+=d[k+1];b+=d[k+2];n++}res([r/n|0,gg/n|0,b/n|0])};i.onerror=()=>res([120,120,140]);i.src=url})}
-$('btnSaveCoin').onclick=async()=>{
-  if(!up.front)return;
-  const[r,g,b]=await avgColor(up.front),k=f=>'rgb('+(r*f|0)+','+(g*f|0)+','+(b*f|0)+')';
-  const back=up.back||faceCanvas({hi:'#ffffff',mid:'#c5ccd6',lo:'#7b8594',em:'#58626f'},'diamond','TAILS').toDataURL();
-  const c={id:'u'+Date.now(),name:$('coinName').value.trim()||'My coin',front:up.front,back,edge:k(.55),bg:[k(.12),k(.45),k(.85)],custom:true};
-  try{await idb.put(c)}catch(e){alert('Could not store the coin on this device, it will be lost on reload.')}
-  COINS.push(c);setCoin(c.id);closeModal('mUpload');
-};
-
-/* ---------- start ---------- */
-buildCoin(curCoin());applyBg();syncUI();
-idb.all().then(list=>{list.forEach(c=>{c.custom=true;COINS.push(c)});if(S.coin&&COINS.some(c=>c.id===S.coin)){buildCoin(curCoin());applyBg()}}).catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script>
+<script src="modes.js"></script>
+<script src="core.js"></script>
+<script src="demo.js"></script>
+<script src="upload.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
