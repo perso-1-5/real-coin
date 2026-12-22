@@ -1,2 +1,7 @@
-node_modules
-android
+*.jks
+*.keystore
+keystore-base64.txt
+SECRETS-DO-NOT-COMMIT.txt
+node_modules/
+android/
+dist/
