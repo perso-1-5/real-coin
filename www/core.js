@@ -3,10 +3,16 @@ const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=()=>{const a=new Uint8Array(1);crypto.getRandomValues(a);return a[0]&1?'H':'T'};
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+const THEMES_OLD=['sunset','ocean','forest','neon','midnight'];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const S=Object.assign({theme:'auto',sound:true,coin:'gold',cheat:false,mode:null,hOn:false,vib:false,calib:null,cfg:{}},store.get('rht2',{}));
-MODES.forEach(m=>{S.cfg[m.k]=Object.assign({},m.def,S.cfg[m.k]||{})});
-const save=()=>store.set('rht2',S);
+const S=Object.assign({theme:'auto',sound:true,coin:'gold',cheat:false,on:null,cfg:null,prio:null,newTheme:false,vib:false,lines:null,colors:null,seq:null,hold:null,cc:null},store.get('rht3',store.get('rht2',{})));
+/* migrate the older save: theme names, the single active mode, the old hint feature */
+if(S.theme&&!/^(auto|g:|c:)/.test(S.theme))S.theme=THEMES_OLD.includes(S.theme)?'g:'+S.theme:'auto';
+if(!S.on){S.on={};if(S.mode&&'abcdef'.includes(S.mode))S.on[S.mode]=true}
+delete S.mode;delete S.hOn;delete S.calib;
+if(S.cfg){['g','i','h'].forEach(k=>{delete S.cfg[k]})}
+ensureState();
+const save=()=>store.set('rht3',S);
 
 /* ---------- storage for uploaded coins ---------- */
 const idb=(()=>{let p;
@@ -60,82 +66,25 @@ const THEMES={sunset:['#2b0a3d','#c2185b','#ff9e00'],ocean:['#001d3d','#0077b6',
 let COINS=PRE.map(p=>({id:p.id,name:p.name,front:faceCanvas(p.pal,p.f[0],p.f[1]).toDataURL(),back:faceCanvas(p.pal,p.b[0],p.b[1]).toDataURL(),edge:p.pal.mid,bg:p.bg}));
 const curCoin=()=>COINS.find(c=>c.id===S.coin)||COINS[0];
 
-/* ---------- 3D coin: real rim made of strips + live lighting ---------- */
-const coinEl=$('coin'),wrap=$('coinWrap');
-const _c=document.createElement('canvas');_c.width=_c.height=1;const _g=_c.getContext('2d',{willReadFrequently:true});
-function parseRGB(s){_g.clearRect(0,0,1,1);_g.fillStyle='#808080';_g.fillStyle=s;_g.fillRect(0,0,1,1);const d=_g.getImageData(0,0,1,1).data;return[d[0],d[1],d[2]]}
-const LV=(()=>{const v=[-.3,-.5,.8],n=Math.hypot(...v);return v.map(x=>x/n)})();
-const NS=72;
-let strips=[],faceF=null,faceB=null,base=[200,170,60],rot=0;
-function buildCoin(c){
-  coinEl.innerHTML='';strips=[];
-  const D=wrap.clientWidth||300,r=D/2,T=Math.round(D*.085),w=2*Math.PI*r/NS+1.5;
-  base=parseRGB(c.edge||'#c9a227');
-  for(let i=0;i<NS;i++){
-    const th=i*360/NS,e=document.createElement('div');e.className='strip';
-    e.style.cssText='width:'+T+'px;height:'+w+'px;left:'+(D-T)/2+'px;top:'+(D-w)/2+'px;transform:rotateZ('+th+'deg) translateX('+(r-.6)+'px) rotateY(90deg)';
-    coinEl.appendChild(e);strips.push({e,th:th*Math.PI/180,k:i%2?.84:1});
-  }
-  const mk=(src,tf)=>{const f=document.createElement('div');f.className='face';f.style.transform=tf;
-    const i=document.createElement('img');i.src=src;i.draggable=false;const sh=document.createElement('div');sh.className='shade';const sn=document.createElement('div');sn.className='sheen';
-    f.append(i,sh,sn);coinEl.appendChild(f);return{sh,sn}};
-  faceF=mk(c.front,'translateZ('+T/2+'px)');faceB=mk(c.back,'rotateX(180deg) translateZ('+T/2+'px)');
-  rot=0;render(0,0,1,0,0);
+/* ---------- theme / background ---------- */
+const mixHex=(h1,h2,t)=>{const a=hex2rgb(h1),b=hex2rgb(h2);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const bgKey=()=>S.newTheme&&S.cc&&colorById(S.cc)?'c:'+S.cc:S.theme;
+function themeSpec(){
+  const k=bgKey();
+  if(k.startsWith('c:')){const c=colorById(k.slice(2));if(c){const L=lum(c.hex),f=L>.55?.22:.55;return{cols:[mixHex(c.hex,'#000000',f),c.hex,mixHex(c.hex,'#ffffff',L>.55?.1:.28)],light:L>.4}}}
+  if(k.startsWith('g:')&&THEMES[k.slice(2)])return{cols:THEMES[k.slice(2)],light:false};
+  return{cols:curCoin().bg,light:false};
 }
-function light(a){
-  const ar=a*Math.PI/180,ca=Math.cos(ar),sa=Math.sin(ar);
-  for(const s of strips){
-    const d=Math.max(0,Math.cos(s.th)*LV[0]+Math.sin(s.th)*ca*LV[1]+Math.sin(s.th)*sa*LV[2]);
-    const k=(.34+.95*d)*s.k;
-    s.e.style.backgroundColor='rgb('+Math.min(255,base[0]*k)+','+Math.min(255,base[1]*k)+','+Math.min(255,base[2]*k)+')';
-  }
-  const df=Math.max(0,-sa*LV[1]+ca*LV[2]),db=Math.max(0,sa*LV[1]-ca*LV[2]);
-  if(faceF){
-    faceF.sh.style.opacity=(.55*(1-df)).toFixed(3);faceF.sn.style.opacity=(Math.pow(df,9)*.5).toFixed(3);faceF.sn.style.backgroundPosition=(50+Math.sin(ar)*70)+'% 0';
-    faceB.sh.style.opacity=(.55*(1-db)).toFixed(3);faceB.sn.style.opacity=(Math.pow(db,9)*.5).toFixed(3);faceB.sn.style.backgroundPosition=(50-Math.sin(ar)*70)+'% 0';
-  }
-}
-function render(a,y,s,z,ry){
-  coinEl.style.transform='translateY('+y+'px) scale('+s+') rotateX('+a+'deg) rotateY('+(ry||0)+'deg) rotateZ('+z+'deg)';
-  light(a);
-}
-/* idle: gentle 3D wobble so the rim and shine are visible */
-let idleOn=true,idleN=0;
-requestAnimationFrame(function idle(now){
-  requestAnimationFrame(idle);
-  if(!idleOn||(++idleN%2))return;
-  const t=now/1000;
-  render(rot+6*Math.cos(t*.8),-5*Math.sin(t*1.5),1,0,14*Math.sin(t*1.1));
-});
-addEventListener('resize',()=>{if(idleOn)buildCoin(curCoin())});
-
-/* ---------- toss animation ---------- */
-function flight(getRes,decideAt){
-  return new Promise(resolve=>{
-    idleOn=false;
-    const D=2300,SPIN=1.35,start=rot,t0=performance.now(),H=Math.min(innerHeight*.24,210),sh=$('shadow');
-    let res=null,target=null,rot1=0,tDec=0;
-    function pick(t){res=getRes();tDec=t;rot1=start+SPIN*t;const want=res==='H'?0:180,extra=t===0?2160+(Math.random()*3|0)*360:720;target=Math.ceil((rot1+extra-want)/360)*360+want}
-    function frame(now){
-      const t=Math.min(now-t0,D);
-      if(target===null&&t>=decideAt)pick(decideAt);
-      let a;
-      if(target===null)a=start+SPIN*t;
-      else{const p=Math.min(1,(t-tDec)/(D-tDec));a=rot1+(target-rot1)*(1-Math.pow(1-p,3))}
-      const u=t/D,arc=4*u*(1-u);
-      render(a,-H*arc,1+.22*arc,Math.sin(u*Math.PI*3)*6*arc,Math.sin(u*Math.PI*2)*10*arc);
-      sh.style.transform='scale('+(1-.45*arc)+')';sh.style.opacity=1-.6*arc;
-      if(t>=D){rot=((target%360)+360)%360;render(rot,0,1,0,0);sh.style.transform='';sh.style.opacity=1;idleOn=true;resolve(res)}
-      else requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  });
-}
+let bgIdx=1,bgSig='';
 function applyBg(){
-  const cols=S.theme==='auto'?curCoin().bg:(THEMES[S.theme]||curCoin().bg);
-  $('bg').style.background='radial-gradient(circle at 50% 42%,rgba(255,255,255,.16),transparent 55%),linear-gradient(165deg,'+cols.join(',')+')';
+  const sp=themeSpec(),sig=sp.cols.join();
+  document.documentElement.dataset.light=sp.light?'1':'0';
+  if(sig===bgSig)return;bgSig=sig;
+  const next=$('bg'+(bgIdx===1?2:1)),prev=$('bg'+bgIdx);
+  next.style.background='radial-gradient(circle at 50% 42%,rgba(255,255,255,.16),transparent 55%),linear-gradient(165deg,'+sp.cols.join(',')+')';
+  next.style.opacity=1;prev.style.opacity=0;bgIdx=bgIdx===1?2:1;
 }
-function setCoin(id){S.coin=id;save();buildCoin(curCoin());applyBg()}
+function setCoin(id){S.coin=id;save();buildCoin(curCoin());bgSig='';applyBg()}
 
 /* ---------- sound ---------- */
 let AC;
@@ -163,7 +112,7 @@ function burst(x,y,n,ang,spread,speed){
   for(let i=0;i<n;i++){const a=ang+(Math.random()-.5)*spread,v=speed*(.4+Math.random()*.8);parts.push(mkPart(x,y,Math.cos(a)*v,Math.sin(a)*v,.3+Math.random()*.1,.975+Math.random()*.015,170+Math.random()*90))}
   start();
 }
-function rain(n){for(let i=0;i<n;i++)parts.push(mkPart(Math.random()*innerWidth,-20-Math.random()*240,(Math.random()-.5)*2,1+Math.random()*2,.045,.996,260+Math.random()*80));start()}
+function rain(n){n=Math.round(n*(REDUCE.matches?.35:1));for(let i=0;i<n;i++)parts.push(mkPart(Math.random()*innerWidth,-20-Math.random()*240,(Math.random()-.5)*2,1+Math.random()*2,.045,.996,260+Math.random()*80));start()}
 function start(){if(!cRun){cRun=true;requestAnimationFrame(loop)}}
 function star(g,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,k=i%2?.45:1;g[i?'lineTo':'moveTo'](Math.cos(a)*r*k,Math.sin(a)*r*k)}g.closePath();g.fill()}
 function loop(){
@@ -182,6 +131,6 @@ function loop(){
 }
 function cannons(){
   const y=innerHeight*.92,s=Math.min(26,innerHeight/32);
-  burst(innerWidth*.04,y,70,-Math.PI/3,.7,s);burst(innerWidth*.96,y,70,-2*Math.PI/3,.7,s);
+  const n=REDUCE.matches?25:(LOWMEM?45:70);burst(innerWidth*.04,y,n,-Math.PI/3,.7,s);burst(innerWidth*.96,y,n,-2*Math.PI/3,.7,s);
 }
 function clearConfetti(){parts=[]}

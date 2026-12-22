@@ -13,42 +13,69 @@
 </head>
 <body>
 <div id="app">
-  <div id="bg"></div>
-  <div id="halves"><div id="hL"></div><div id="hR"></div></div>
+  <div id="bg1"></div><div id="bg2"></div>
   <div id="rays"></div>
-  <div id="lights"></div>
+  <canvas id="lightsCv"></canvas>
   <div id="rings"><i></i><i></i><i></i></div>
   <div id="flash"></div>
   <header>
     <button id="btnUpload" aria-label="Upload coin image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4"/></svg></button>
     <button id="btnSettings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
   </header>
-  <main id="stage"><div id="coinWrap"><div id="coinGlow"></div><div id="coin"></div><div id="shadow"></div></div></main>
+  <main id="stage"><div id="coinWrap"><div id="coinGlow"></div><canvas id="coinCv"></canvas><div id="shadow"></div></div></main>
   <div id="result"></div>
   <div id="tip">Swipe the coin to toss &middot; hold the coin to change it</div>
   <canvas id="confetti"></canvas>
+  <div id="toast" role="status"></div>
 
   <!-- Settings -->
   <div class="modal" id="mSettings"><div class="sheet">
-    <div class="row"><h2>Settings</h2><button class="x" data-close>&#10005;</button></div>
+    <div class="row"><h2>Settings</h2><button class="x" data-close aria-label="Close">&#10005;</button></div>
     <h3>Themes</h3>
-    <div id="themeGrid" class="grid"></div>
+    <div id="themeGrid" class="grid tg"></div>
+    <h3>Add a colour</h3>
+    <div class="addcol">
+      <input type="text" id="colName" placeholder="Colour name" maxlength="20" autocomplete="off">
+      <input type="color" id="colPick" value="#ff6a00" aria-label="Pick a colour">
+      <button class="btn sm" id="colAdd">Add</button>
+    </div>
+    <div class="err" id="colErr"></div>
+    <label class="row"><span><b>New theme for every toss</b><small>The background colour changes after each toss</small></span><input type="checkbox" id="ntToggle"></label>
+    <h3>Coin</h3>
+    <button class="btn ghost wide" id="btnChoose">Choose coin</button>
     <h3>Sound</h3>
     <label class="row"><span><b>Sound effects</b></span><input type="checkbox" id="soundToggle"></label>
+    <h3>Request a Feature</h3>
+    <div id="socials"></div>
+    <button class="btn ghost wide" id="btnHelp" style="margin-top:14px">Help</button>
+    <div class="dev">Developer: @hunt_9i</div>
   </div></div>
 
   <!-- Secret panel -->
   <div class="modal" id="mSecret"><div class="sheet tall">
-    <div class="row"><h2>Tap cheat</h2><span class="grow"></span><input type="checkbox" id="cheatToggle"><button class="x" data-close>&#10005;</button></div>
-    <div id="modeList"></div>
-    <label class="row dimable"><span><b>Vibrate on secret input</b><small>Taps and hints give a tiny buzz</small></span><input type="checkbox" id="vibToggle"></label>
+    <div class="row"><h2>Tap cheat</h2><span class="grow"></span><input type="checkbox" id="cheatToggle" aria-label="Master switch"><button class="x" data-close aria-label="Close">&#10005;</button></div>
+    <div id="secretBody"></div>
+  </div></div>
+
+  <!-- Help -->
+  <div class="modal" id="mHelp"><div class="sheet">
+    <div class="row"><h2>Help</h2><button class="x" data-close aria-label="Close">&#10005;</button></div>
+    <div class="info">
+      <p><b>Toss:</b> swipe the coin upwards (or in any direction). The result is Heads or Tails.</p>
+      <p><b>Change the coin:</b> hold the coin for a moment, or use <i>Choose coin</i> in Settings. The top-left button adds your own coin from the gallery or camera.</p>
+      <p><b>Themes:</b> pick a gradient or a plain colour in Settings. Switch on <i>New theme for every toss</i> to get a new colour after each toss. You can add your own named colours.</p>
+      <p><b>Sound:</b> turn effects on or off in Settings.</p>
+      <p><b>Request a feature:</b> use the Open button in Settings to message the developer on Instagram.</p>
+      <p><b>Landscape:</b> the app works in both orientations.</p>
+      <p><b>Reduced motion:</b> if your phone has <i>Remove animations</i> turned on, the coin toss and celebration are shorter and calmer.</p>
+    </div>
   </div></div>
 
   <!-- Info -->
   <div class="modal center" id="mInfo"><div class="sheet">
     <div class="row"><h2 id="infoTitle"></h2><button class="x" data-close>&#10005;</button></div>
     <div id="infoBody" class="info"></div>
-    <div class="btns"><button class="btn" id="infoPlay" style="flex:1">&#9654; Watch demo</button></div>
+    <div class="btns"><button class="btn" id="infoPlay" style="flex:1">&#9654; Preview</button></div>
   </div></div>
 
   <!-- Demo -->
@@ -85,10 +112,15 @@
   <input type="file" accept="image/*" id="fileGal" hidden>
   <input type="file" accept="image/*" capture="environment" id="fileCam" hidden>
 </div>
-<script src="modes.js"></script>
+<script src="gesture.js"></script>
+<script src="features.js"></script>
 <script src="core.js"></script>
+<script src="coin.js"></script>
+<script src="lights.js"></script>
 <script src="demo.js"></script>
 <script src="upload.js"></script>
+<script src="diagrams.js"></script>
+<script src="ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
