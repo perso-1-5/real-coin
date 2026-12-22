@@ -16,11 +16,10 @@ jobs:
           java-version: 17
       - run: npm install
       - run: npx cap add android
-      - name: Add camera, vibrate, portrait
+      - name: Add camera and vibrate permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>#' $M
-          sed -i 's#<activity#<activity android:screenOrientation="portrait"#' $M
       - name: App icon
         run: |
           sudo apt-get update -qq
@@ -40,11 +39,33 @@ jobs:
           cp $R/mipmap-anydpi-v26/ic_launcher.xml $R/mipmap-anydpi-v26/ic_launcher_round.xml
           printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n<color name="ic_launcher_background">#14141F</color>\n</resources>\n' > $R/values/ic_launcher_background.xml
       - run: npx cap sync android
-      - name: Build APK
+      - name: Build APK (signed when the keystore secrets exist)
+        env:
+          KS_B64: ${{ secrets.RHT_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.RHT_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RHT_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.RHT_KEY_PASSWORD }}
         run: |
           chmod +x android/gradlew
-          cd android && ./gradlew assembleDebug
+          VC=${{ github.run_number }}
+          # every build gets a higher versionCode, so Android accepts it as an update
+          sed -i "s/versionCode [0-9]*/versionCode $VC/;s/versionName \"[^\"]*\"/versionName \"1.0.$VC\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName\|applicationId" android/app/build.gradle
+          mkdir -p dist
+          cd android
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            ./gradlew assembleRelease
+            BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/rht.jks"
+            $BT/zipalign -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+            $BT/apksigner sign --ks "$RUNNER_TEMP/rht.jks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --out ../dist/RealHeadsTails.apk "$RUNNER_TEMP/aligned.apk"
+            $BT/apksigner verify --print-certs ../dist/RealHeadsTails.apk
+          else
+            echo "::warning::No signing secrets found. Building a DEBUG apk. Its signature changes every run, so it can NOT update a previous install."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../dist/RealHeadsTails.apk
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: RealHeadsTails-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/RealHeadsTails.apk
