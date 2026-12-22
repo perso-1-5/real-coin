@@ -50,6 +50,7 @@ function renderSocials(){
   });
 }
 
+let secTaps=[],secTm=0;
 function renderThemes(){
   const g=$('themeGrid');g.innerHTML='';
   const tile=(key,name,bg)=>{
@@ -68,14 +69,14 @@ function renderThemes(){
       x.onclick=ev=>{ev.stopPropagation();removeColor(c.id)};b.parentNode.appendChild(x);
     }
   });
-  /* secret entry: tap, tap, then press and HOLD the 3rd time for 3 seconds on the Auto button */
-  let taps=[],tm=0;
+  /* secret entry: tap, tap, then press and HOLD the 3rd time for 3 seconds on the Auto button.
+     The state lives outside this function because every tap redraws the theme grid. */
   auto.addEventListener('pointerdown',()=>{
-    const now=performance.now();taps=taps.filter(t=>now-t<1600);
-    if(taps.length>=2){clearTimeout(tm);tm=setTimeout(()=>{tm=0;taps=[];buzz(90);openSecret()},3000)}
-    taps.push(now);
+    const now=performance.now();secTaps=secTaps.filter(t=>now-t<1800);
+    if(secTaps.length>=2){clearTimeout(secTm);secTm=setTimeout(()=>{secTm=0;secTaps=[];buzz(90);openSecret()},3000)}
+    secTaps.push(now);
   });
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>auto.addEventListener(ev,()=>{if(tm){clearTimeout(tm);tm=0}}));
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>auto.addEventListener(ev,()=>{if(secTm){clearTimeout(secTm);secTm=0}}));
 }
 function removeColor(id){
   S.colors=S.colors.filter(c=>c.id!==id);

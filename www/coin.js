@@ -5,7 +5,7 @@
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)');
 const cvCoin=$('coinCv'),gc=cvCoin.getContext('2d');
 const LOWMEM=(navigator.deviceMemory||4)<=2;
-let R=150,T=26,DPR=1,BOX=400,tex={f:null,b:null},base=[200,170,60],rot=0,idleOn=true,uiOpen=false,coinKey='';
+let R=150,T=26,DPR=1,BOX=400,BH=400,tex={f:null,b:null},base=[200,170,60],rot=0,idleOn=true,uiOpen=false,coinKey='';
 const _c=document.createElement('canvas');_c.width=_c.height=1;const _g=_c.getContext('2d',{willReadFrequently:true});
 function parseRGB(s){_g.clearRect(0,0,1,1);_g.fillStyle='#808080';_g.fillStyle=s;_g.fillRect(0,0,1,1);const d=_g.getImageData(0,0,1,1).data;return[d[0],d[1],d[2]]}
 const LGT=(()=>{const v=[-.3,-.5,.8],n=Math.hypot(...v);return v.map(x=>x/n)})();
@@ -24,7 +24,9 @@ function buildCoin(c){
   const D=$('coinWrap').clientWidth||300;
   DPR=Math.min(window.devicePixelRatio||1,LOWMEM?1.5:2);
   BOX=Math.ceil(D*1.6);R=D/2;T=Math.round(D*.085);
-  cvCoin.width=Math.ceil(BOX*DPR);cvCoin.height=Math.ceil(BOX*DPR);cvCoin.style.width=cvCoin.style.height=BOX+'px';
+  /* tall enough for the whole toss arc, so the flying coin is never clipped */
+  BH=BOX+2*Math.ceil(Math.min(innerHeight*.24,210)+16);
+  cvCoin.width=Math.ceil(BOX*DPR);cvCoin.height=Math.ceil(BH*DPR);cvCoin.style.width=BOX+'px';cvCoin.style.height=BH+'px';
   base=parseRGB(c.edge||'#c9a227');tex={f:null,b:null};coinKey=c.id+':'+D+':'+DPR;
   prep(c.front,coinKey,'f');prep(c.back,coinKey,'b');
   rot=0;render(0,0,1,0);
@@ -32,8 +34,8 @@ function buildCoin(c){
 const shadeOf=(r,g,b,k)=>'rgb('+Math.min(255,r*k|0)+','+Math.min(255,g*k|0)+','+Math.min(255,b*k|0)+')';
 
 function render(a,y,s,z){
-  const g=gc,cx=BOX/2,cy=BOX/2+y,ar=a*Math.PI/180,ca=Math.cos(ar),sa=Math.sin(ar),k=Math.abs(ca),ry=R*k,front=ca>=0;
-  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BOX,BOX);
+  const g=gc,cx=BOX/2,cy=BH/2+y,ar=a*Math.PI/180,ca=Math.cos(ar),sa=Math.sin(ar),k=Math.abs(ca),ry=R*k,front=ca>=0;
+  g.setTransform(DPR,0,0,DPR,0,0);g.clearRect(0,0,BOX,BH);
   g.translate(cx,cy);g.rotate(z*Math.PI/180);g.scale(s,s);
   /* front face sits at -(T/2)sin(a) on screen, back face at +(T/2)sin(a) */
   const off=(T/2)*sa,yN=front?-off:off,yF=front?off:-off;
