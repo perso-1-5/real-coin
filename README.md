@@ -10,7 +10,7 @@
 
 <p align="center">
   <b>Swipe. Flip. Celebrate.</b><br>
-  A coin toss app with a real 3D coin, your own coins, and a party after every toss.
+  A coin toss app with a smooth, glitch-free coin, your own coins, and a party after every toss.
 </p>
 
 <p align="center">
@@ -23,11 +23,13 @@
 
 ## Features
 
-- **Real 3D coin.** A thick coin with a ridged rim, live lighting and shine that move as it spins.
+- **Smooth coin.** Drawn on one canvas, so both faces and the rim show on every frame, including edge-on. Light on low-end phones.
 - **Swipe to toss.** The coin flies up, spins and lands on a real random result.
 - **Rich celebration.** Light rays, shock rings, a flash, a fanfare, and confetti cannons with streamers, stars and paper rain.
 - **Your own coins.** Upload a front and a back from the gallery or take a photo. Crop with a circle, move it and zoom.
-- **5 built-in coins** with matching background gradients, plus 5 themes.
+- **5 built-in coins**, 5 gradient themes and 15 named colours. Add your own named colours.
+- **New theme for every toss** (Settings).
+- **Portrait and landscape.** Reduced-motion friendly.
 - **Hold the coin** to switch coins or delete your own.
 - **Works offline.** No account, no ads, no internet needed.
 
@@ -35,10 +37,31 @@
 
 1. Open the **Actions** tab of this repo and open the latest **Build Android APK** run.
 2. Download **RealHeadsTails-apk** from *Artifacts* and unzip it.
-3. Send `app-debug.apk` to your phone and tap it.
+3. Send `RealHeadsTails.apk` to your phone and tap it.
 4. If asked, allow *Install unknown apps* for your file manager or browser.
 
-> No run yet? Open **Actions → Build Android APK → Run workflow**. The build takes about 5 minutes.
+> Public repo warning: anyone logged in to GitHub can download the artifacts of a public repo. Keep the repo private if you do not want the APK public.
+
+### Updating without losing the app (signing)
+
+Android only installs an update over an app when **the package name is the same, the versionCode is higher and the signing key is the same**.
+
+- Package name: always `com.realheadstails.app`.
+- versionCode: set from the workflow run number, so it goes up on every build.
+- Signing key: the old debug builds used a **new random key on every run**. That is why they could not update each other. Android has no way around this, it is a security rule.
+
+**One-time setup** (the files are not in this repo, never commit them):
+
+1. Create a release keystore once (or use the one that came with the project notes):
+   `keytool -genkeypair -keystore rht-release.jks -alias rht -keyalg RSA -keysize 2048 -validity 10000`
+2. In the repo open **Settings → Secrets and variables → Actions** and add 4 secrets:
+   `RHT_KEYSTORE_BASE64` (the keystore, base64 on one line), `RHT_STORE_PASSWORD`, `RHT_KEY_ALIAS`, `RHT_KEY_PASSWORD`.
+3. Run the workflow. The log prints the certificate fingerprint. It must be the same on every run.
+4. **First time only:** uninstall the old debug-signed app (its key differs), then install the new APK. Coins you added and settings are stored inside the app, so they are lost on that one uninstall. Every build after that installs as a normal update and keeps your data.
+
+Without the secrets the workflow still builds a debug APK, but that one can not update a previous install.
+
+Keep the keystore file backed up. If it is lost you can never publish an update to the same install.
 
 ## How to play
 
@@ -47,45 +70,60 @@
 | Swipe the coin | Toss it |
 | Hold the coin | Pick or delete a coin |
 | Top-left button | Add your own coin |
-| Top-right button | Settings (themes and sound) |
+| Top-right button | Settings |
 
-### Add your own coin
+### Settings
 
-1. Tap the upload button (top-left).
-2. For **Front (Heads)** choose *Gallery* or *Camera*.
-3. Drag the picture to move it and pinch or use the slider to zoom. The circle is the coin.
-4. Do the same for **Back (Tails)**, give it a name and tap **Save coin**.
+- **Themes:** Auto, 5 gradients and 15 colours, each with its name under it.
+- **Add a colour:** a name and a colour picker. A name or an identical colour that already exists is refused.
+- **New theme for every toss.**
+- **Choose coin**, **Sound**, **Request a Feature** (Instagram link), **Help**.
+- The developer line is at the bottom.
 
 ## Tap cheat (secret panel)
 
 **Open it:** Settings → Themes → on the **Auto** button: tap, tap, then press and **hold the 3rd time for 3 seconds**.
 
-At the top is the **Tap cheat** switch.
+At the top is the master **Tap cheat** switch. Off: the coin is fair and the swipe must start on the coin. On: you can swipe anywhere and the rules below apply.
 
-- **Off:** the coin is fair and real random. The swipe must start on the coin.
-- **On:** the modes below unlock (they dim when it is off) and you can swipe anywhere.
+Rules are in two shelves. Each row has an **i** (how it works), a **play button** (animated preview with your settings) and an independent switch. Several rules can be on together. The **Rule priority** list at the bottom decides which one wins: the first switched-on rule that applies decides. Rules that always apply (for example End Trail) end the search, and the panel marks the rules below them as never reached.
 
-Every mode row has a letter, a name, a **play button** (animated demo), an **i button** (how it works) and a switch. Tap the row name to open its options, where you choose what gives **Heads** and what gives **Tails**, then press **Preview** to watch a demo with your settings. Only one mode is active at a time, except **h**, which works together with any mode.
+### Control the Next One
 
-| Mode | How it works |
+| Rule | How it works |
 |---|---|
-| **a** End of swipe, left / right | Swipe anywhere. The direction at the very end of the swipe decides |
-| **b** End of swipe, up / down | Swipe ends going up or down |
-| **c** Swipe shape | Vertical swipe = one result, horizontal swipe = the other |
-| **d** Tap zones | First toss is random. After that, tap left/right (or top/bottom) half during or after the celebration, then swipe |
-| **e** Tap or no tap | Tap after a toss and the next toss is your chosen result. Swipe straight away and it is the other |
-| **f** Start of swipe | Like a, but where the swipe **starts** decides (left/right or top/bottom half) |
-| **g** Phone tilt | After swiping, tilt a corner of the phone down for about a second. Each corner is Heads, Tails or Random. Has a Calibrate button and a live "Detected" readout |
-| **h** Colour hint | During the celebration the screen splits into a light and a dark colour on opposite sides (black/white, red/green, blue/yellow, purple/brown). The side that stays **lit longer** shows the **next** result. Optional: tap a side to set the next toss |
-| **i** Fingerprint sensor | Odd number of sensor taps = your chosen result. **Not active yet**, see below |
+| **End Trail** | The direction at the very end of the swipe, left or right |
+| **Start Trail** | The first 40 px of the swipe is extended as a line and its angle from the vertical centre line is measured. Under 10 degrees: random. Otherwise left lean or right lean decides |
+| **End direction** | Swipe ends going up or down |
+| **Swipe shape** | Vertical swipe or sideways swipe |
+| **Tap zones** | After the first toss, tap a zone, then swipe |
+| **Tap or no tap** | Tap after a toss, or swipe straight away |
+| **Start zone** | Which half the swipe starts in |
+| **Direction Box** | Source: start, end or either. A square (side = shorter screen side) or the phone-shaped rectangle is cut by its diagonals into top, right, bottom, left. Top and bottom give your result, left and right the opposite. A swipe within about 3 degrees of a diagonal is random |
+| **V / inverted V** | A small V (or inverted V) at the start or the end. Tolerance from strict to loose |
+| **Hold-time control** | Time from touch-down to the swipe starting to move. ms (multiples of 10, min 100) or seconds (0.1 to 1000). At or below the limit is within. Separate results for within and after. Turns off hold-to-pick-coin while on |
+| **Stroke / Line control** | Result per stroke pattern (up, down, down then up, up then down) and up to 4 reference lines with reached / not reached results and a tolerance |
+| **Per-action rules** | A result (Off / Random / Heads / Tails) for each swipe shape |
+| **Preselected sequence** | Up to 20 results used one per toss, with progress and reset. When it runs out the normal rules return |
+| **Accelerometer** and **Fingerprint** | **Coming soon.** Locked off, they do nothing. They have an info button and a labelled concept preview |
 
-Also in the panel: *Vibrate on secret input*.
+Every rule with a swipe shape has a **try pad**: draw a swipe and it shows the measurements and the result.
 
-### Limits
+### See the Next One
 
-- **Mode i** needs a small native Android service (accessibility / ADB permission) because web apps cannot read the fingerprint sensor. The counting logic is built in and waits for that service to call `window.rhtFingerTap()`.
-- **Mode g** works only in portrait and on phones with motion sensors. Press *Calibrate* while holding the phone the way you normally do.
-- The demos are animated previews drawn inside the app, not video files. They always follow your current settings.
+| Rule | How it works |
+|---|---|
+| **Change colour for every toss** | Compares the name of the current colour with the next one. Ascending = Heads, descending = Tails. Pick the colours, their order, the letter position (1st, 2nd, 3rd, last), and alphabet-only or light-versus-dark. Ties go to the next letters, then random. Turns on *New theme for every toss* |
+| **Celebration lights** | Four soft corner lights and five small orbiting lights. Your chosen bulb pulses 6 times with equal length and gaps. Second pulse brighter than the first = Heads, dimmer = Tails. Turns off *New theme for every toss*. Can not run with the colour rule |
+
+The lights can only show a result that is already known (sequence, tap rules). If a swipe rule sits above them in the priority list, that rule decides after the lights and the hint can be wrong, so the panel warns about it.
+
+## Limits (honest list)
+
+- The APK build and a real-phone update test could not be run where this was written. The web app, rules and animation were tested in a headless browser (swipes in portrait, landscape size, all rules). Please check the first install on your phone.
+- The Instagram button asks Android to open the link. Android opens the Instagram app when it handles that link, otherwise the browser.
+- Touch pressure and contact size (the thick-versus-thin strokes in the notes) are not used yet.
+- Accelerometer and fingerprint modes are not implemented.
 
 ## Build it yourself
 
@@ -104,13 +142,18 @@ Everything runs from the `www` folder. Open `www/index.html` in a phone browser 
 assets/                 logo and banner
 www/index.html          page
 www/style.css           look and feel
-www/modes.js            the cheat modes and their rules
-www/core.js             3D coin, toss animation, sound, confetti
-www/demo.js             animated demos for each mode
+www/gesture.js          pure gesture maths (angles, V, lines, hold parsing)
+www/features.js         every rule, its options, priority and colour logic
+www/core.js             state, themes, sound, confetti
+www/coin.js             canvas coin and toss animation
+www/lights.js           celebration lights and bulb pulses
+www/diagrams.js         settings diagrams
+www/ui.js               settings, help and the secret panel
+www/demo.js             animated previews
 www/upload.js           coin picker, upload and crop
-www/app.js              gestures, celebration, settings, secret panel
+www/app.js              gestures and toss flow
 capacitor.config.json   Android wrapper settings
-.github/workflows/      builds the APK on every push
+.github/workflows/      builds and signs the APK
 ```
 
 ## Credits
